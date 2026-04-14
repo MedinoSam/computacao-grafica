@@ -4,11 +4,11 @@ from OpenGL.GL import *
 import math
 import random
 
-# --- CONFIGURAÇÕES DA TELA ---
+#CONFIGURAÇÕES DA TELA 
 LARGURA = 800
 ALTURA = 600
 
-# --- VARIÁVEIS DO JOGO ---
+#VARIÁVEIS DO JOGO
 bola = {'x': LARGURA//2, 'y': ALTURA//2, 'raio': 10, 'vel': 5, 'vel_base': 5}
 placar = [0, 0] # [Esquerda, Direita]
 
@@ -20,10 +20,10 @@ jogadores = [
     {'x': 600, 'y': 150, 'vel': 2}
 ]
 
-# plus de  velocidade
+#plus de  velocidade
 item = {'x': 400, 'y': 100, 'ativo': True, 'tamanho': 15}
 
-# Torcida (Partículas aleatórias)
+#Torcida
 torcida = [{'x': random.randint(0, LARGURA), 
             'y': random.choice([random.randint(0, 50), random.randint(ALTURA-50, ALTURA)]), 
             'r': random.random(), 'g': random.random(), 'b': random.random()} 
@@ -32,7 +32,7 @@ torcida = [{'x': random.randint(0, LARGURA),
 def carregar_som():
     pygame.mixer.init()
     try:
-        # Requisito (g): Incluir som
+        # som de apito
         return pygame.mixer.Sound('apito_futebol.wav')
     except:
         print("Aviso: Arquivo 'apito_futebol.wav' não encontrado. O jogo continuará sem som.")
@@ -50,7 +50,7 @@ def desenhar_circulo(x, y, raio, preenchido=True):
 
 def desenhar_campo():
     #Desenho do Campo
-    # Fundo verde
+    #Fundo verde
     glColor3f(0.1, 0.5, 0.1)
     glBegin(GL_QUADS)
     glVertex2f(0, 0)
@@ -59,11 +59,11 @@ def desenhar_campo():
     glVertex2f(0, ALTURA)
     glEnd()
 
-    # Linhas brancas
+    #Linhas brancas
     glColor3f(1.0, 1.0, 1.0)
     glLineWidth(3)
     
-    # Borda
+    #Borda
     glBegin(GL_LINE_LOOP)
     glVertex2f(50, 50)
     glVertex2f(LARGURA-50, 50)
@@ -71,16 +71,16 @@ def desenhar_campo():
     glVertex2f(50, ALTURA-50)
     glEnd()
 
-    # Linha do meio
+    #Linha do meio
     glBegin(GL_LINES)
     glVertex2f(LARGURA//2, 50)
     glVertex2f(LARGURA//2, ALTURA-50)
     glEnd()
 
-    # Círculo central
+    #Círculo central
     desenhar_circulo(LARGURA//2, ALTURA//2, 50, preenchido=False)
 
-    # Gols
+    #Gols
     glColor3f(0.8, 0.8, 0.8)
     glBegin(GL_LINE_LOOP)
     glVertex2f(50, ALTURA//2 - 60)
@@ -97,8 +97,8 @@ def desenhar_campo():
     glEnd()
 
 def desenhar_entidades():
-    # bola
-    glColor3f(1.0, 1.0, 1.0) # Branca
+    #bola
+    glColor3f(1.0, 1.0, 1.0) #Branca
     desenhar_circulo(bola['x'], bola['y'], bola['raio'])
 
     #Jogadores
@@ -118,7 +118,7 @@ def desenhar_entidades():
         glVertex2f(t['x'], t['y'])
     glEnd()
 
-    #(Triângulo Amarelo de velocidade)
+    #triangulo de velocidade
     if item['ativo']:
         glColor3f(1.0, 1.0, 0.0)
         glBegin(GL_TRIANGLES)
@@ -130,34 +130,33 @@ def desenhar_entidades():
 def atualizar_logica(teclas, som_gol):
     global placar
     
-    # Movimentação da bola pelo teclado
+    #Movimentação da bola pelo teclado
     if teclas[K_LEFT] or teclas[K_a]: bola['x'] -= bola['vel']
     if teclas[K_RIGHT] or teclas[K_d]: bola['x'] += bola['vel']
     if teclas[K_UP] or teclas[K_w]: bola['y'] -= bola['vel']
     if teclas[K_DOWN] or teclas[K_s]: bola['y'] += bola['vel']
 
-    # LIMITES DA BOLA 
     # Se a bola bater nas laterais, ela trava na linha, 
     topo_trave = ALTURA//2 - 60 # 240
     base_trave = ALTURA//2 + 60 # 360
 
-    # Limite na Esquerda
+    #Limite na Esquerda
     if bola['x'] < 50 + bola['raio']:
-        # Se NÃO estiver na altura do gol, bloqueia o X
+        #Se nao tiver na altura do gol, bloqueia o X
         if not (topo_trave < bola['y'] < base_trave):
             bola['x'] = 50 + bola['raio']
 
-    # Limite na Direita
+    #Limite na Direita
     if bola['x'] > 750 - bola['raio']:
-        # Se NÃO estiver na altura do gol, bloqueia o X
+        #Se nao tiver na altura do gol, bloqueia o X
         if not (topo_trave < bola['y'] < base_trave):
             bola['x'] = 750 - bola['raio']
 
-    # Limites no Topo e Baixo (Sempre bloqueados)
+    #Limites no Topo e Baixo (Sempre bloqueados)
     if bola['y'] < 50 + bola['raio']: bola['y'] = 50 + bola['raio']
     if bola['y'] > 550 - bola['raio']: bola['y'] = 550 - bola['raio']
 
-    # Requisito (h): IA dos jogadores perseguindo a bola
+    #jogadores perseguindo a bola
     for jog in jogadores:
         dx = bola['x'] - jog['x']
         dy = bola['y'] - jog['y']
@@ -172,9 +171,9 @@ def atualizar_logica(teclas, som_gol):
         if jog['y'] > 550 - 15: jog['y'] = 550 - 15
 
 
-    #RESOLUÇÃO DE COLISÃO ENTRE JOGADORES 
-    # Isso evita que eles ocupem o mesmo espaço
-    raio_colisao = 45 # Distância mínima entre centros (raio 15 + raio 15)
+    
+    # Isso evita que os jogadores ocupem o mesmo espaço
+    raio_colisao = 45 
     for i in range(len(jogadores)):
         for j in range(i + 1, len(jogadores)):
             p1 = jogadores[i]
@@ -184,30 +183,30 @@ def atualizar_logica(teclas, som_gol):
             dist = math.hypot(dx, dy)
             
             if dist < raio_colisao:
-                # Se colidirem, calcula o quanto devem se afastar
+                #Se colidirem, calcula o quanto devem se afastar
                 afastamento = (raio_colisao - dist) / 2
-                if dist == 0: dist = 0.1 # Evita divisão por zero
+                if dist == 0: dist = 0.1 #divisão por zero
                 nx = dx / dist
                 ny = dy / dist
-                # Empurra cada um para um lado oposto
+                #Empurra cada um para um lado oposto
                 p1['x'] += nx * afastamento
                 p1['y'] += ny * afastamento
                 p2['x'] -= nx * afastamento
                 p2['y'] -= ny * afastamento
-    # Lógica do Item Criativo (Aumenta velocidade da bola)
+    #Logica do boost de velocidade da bola
     if item['ativo']:
         dist_item = math.hypot(bola['x'] - item['x'], bola['y'] - item['y'])
         if dist_item < (bola['raio'] + item['tamanho']):
             item['ativo'] = False
-            bola['vel'] = 10 # Boost de velocidade!
+            bola['vel'] = 10 #boost 
 
-    # Requisito (c): Placar e Reset de Gol
+    #placar e Reset de Gol
     marcou = False
     if bola['x'] < 50 and (ALTURA//2 - 60 < bola['y'] < ALTURA//2 + 60):
-        placar[1] += 1 # Gol da direita
+        placar[0] += 1 # Gol da direita
         marcou = True
     elif bola['x'] > LARGURA-50 and (ALTURA//2 - 60 < bola['y'] < ALTURA//2 + 60):
-        placar[0] += 1 # Gol da esquerda
+        placar[1] += 1 # Gol da esquerda
         marcou = True
 
     if marcou:
@@ -216,7 +215,7 @@ def atualizar_logica(teclas, som_gol):
         bola['vel'] = bola['vel_base'] # Perde o boost
         item['ativo'] = True # Renasce o item
         
-        # Simplicidade: Mostramos o placar no título da janela e no console!
+        #placar no título da janela e no console!
         titulo = f"FUTEBOL 2D - Placar: {placar[0]} x {placar[1]}"
         pygame.display.set_caption(titulo)
         print(titulo)
