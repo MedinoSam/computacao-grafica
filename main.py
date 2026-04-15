@@ -12,13 +12,16 @@ ALTURA = 600
 bola = {'x': LARGURA//2, 'y': ALTURA//2, 'raio': 10, 'vel': 5, 'vel_base': 5}
 placar = [0, 0] # [Esquerda, Direita]
 
-# Jogadores 
-jogadores = [
+# Posições iniciais dos jogadores
+POSICOES_INICIAIS = [
     {'x': 200, 'y': 150, 'vel': 2},
     {'x': 600, 'y': 450, 'vel': 2},
     {'x': 200, 'y': 450, 'vel': 2},
     {'x': 600, 'y': 150, 'vel': 2}
 ]
+
+# Jogadores 
+jogadores = [pos.copy() for pos in POSICOES_INICIAIS]
 
 #plus de  velocidade
 item = {'x': 400, 'y': 100, 'ativo': True, 'tamanho': 15}
@@ -30,12 +33,12 @@ torcida = [{'x': random.randint(0, LARGURA),
            for _ in range(100)]
 
 def carregar_som():
-    pygame.mixer.init()
     try:
+        pygame.mixer.init()
         # som de apito
         return pygame.mixer.Sound('apito_futebol.wav')
     except:
-        print("Aviso: Arquivo 'apito_futebol.wav' não encontrado. O jogo continuará sem som.")
+        print("Aviso: Dispositivo de áudio não disponível ou arquivo 'apito_futebol.wav' não encontrado. O jogo continuará sem som.")
         return None
 
 def desenhar_circulo(x, y, raio, preenchido=True):
@@ -94,6 +97,26 @@ def desenhar_campo():
     glVertex2f(LARGURA-10, ALTURA//2 - 60)
     glVertex2f(LARGURA-10, ALTURA//2 + 60)
     glVertex2f(LARGURA-50, ALTURA//2 + 60)
+    glEnd()
+
+    #Grandes Áreas (Área de Penálti)
+    glColor3f(1.0, 1.0, 1.0)
+    glLineWidth(2)
+    
+    #Grande área esquerda
+    glBegin(GL_LINE_LOOP)
+    glVertex2f(50, ALTURA//2 - 100)
+    glVertex2f(150, ALTURA//2 - 100)
+    glVertex2f(150, ALTURA//2 + 100)
+    glVertex2f(50, ALTURA//2 + 100)
+    glEnd()
+
+    #Grande área direita
+    glBegin(GL_LINE_LOOP)
+    glVertex2f(LARGURA-50, ALTURA//2 - 100)
+    glVertex2f(LARGURA-150, ALTURA//2 - 100)
+    glVertex2f(LARGURA-150, ALTURA//2 + 100)
+    glVertex2f(LARGURA-50, ALTURA//2 + 100)
     glEnd()
 
 def desenhar_entidades():
@@ -156,8 +179,9 @@ def atualizar_logica(teclas, som_gol):
     if bola['y'] < 50 + bola['raio']: bola['y'] = 50 + bola['raio']
     if bola['y'] > 550 - bola['raio']: bola['y'] = 550 - bola['raio']
 
-    #jogadores perseguindo a bola
-    for jog in jogadores:
+    #jogadores perseguindo a bola (índices 0 e 1)
+    for i in [0, 1]:
+        jog = jogadores[i]
         dx = bola['x'] - jog['x']
         dy = bola['y'] - jog['y']
         distancia = math.hypot(dx, dy)
@@ -169,6 +193,33 @@ def atualizar_logica(teclas, som_gol):
         if jog['x'] > 750 - 15: jog['x'] = 750 - 15
         if jog['y'] < 50 + 15: jog['y'] = 50 + 15
         if jog['y'] > 550 - 15: jog['y'] = 550 - 15
+
+    #Goleiros (índices 2 e 3) - ficam na área impedindo gol
+    #Goleiro esquerda
+    goleiro_esq = jogadores[2]
+    goleiro_esq['x'] = 100  #Posição fixa dentro da grande área esquerda
+    #Segue a bola verticalmente para defender
+    if bola['x'] < LARGURA//2:  #Se a bola estiver vindo para a esquerda
+        goleiro_esq['y'] += (bola['y'] - goleiro_esq['y']) * 0.05
+    else:
+        #Volta para posição central
+        goleiro_esq['y'] += (ALTURA//2 - goleiro_esq['y']) * 0.03
+    
+    if goleiro_esq['y'] < ALTURA//2 - 100: goleiro_esq['y'] = ALTURA//2 - 100
+    if goleiro_esq['y'] > ALTURA//2 + 100: goleiro_esq['y'] = ALTURA//2 + 100
+
+    #Goleiro direita
+    goleiro_dir = jogadores[3]
+    goleiro_dir['x'] = 700  #Posição fixa dentro da grande área direita
+    #Segue a bola verticalmente para defender
+    if bola['x'] > LARGURA//2:  #Se a bola estiver vindo para a direita
+        goleiro_dir['y'] += (bola['y'] - goleiro_dir['y']) * 0.05
+    else:
+        #Volta para posição central
+        goleiro_dir['y'] += (ALTURA//2 - goleiro_dir['y']) * 0.03
+    
+    if goleiro_dir['y'] < ALTURA//2 - 100: goleiro_dir['y'] = ALTURA//2 - 100
+    if goleiro_dir['y'] > ALTURA//2 + 100: goleiro_dir['y'] = ALTURA//2 + 100
 
 
     
@@ -199,6 +250,18 @@ def atualizar_logica(teclas, som_gol):
         if dist_item < (bola['raio'] + item['tamanho']):
             item['ativo'] = False
             bola['vel'] = 10 #boost 
+
+    #Colisão da bola com jogadores - REINICIA O JOGO
+    for jog in jogadores:
+        dist_bola_jog = math.hypot(bola['x'] - jog['x'], bola['y'] - jog['y'])
+        if dist_bola_jog < (bola['raio'] + 15):  # 15 é o raio dos jogadores
+            #Reset da bola e jogadores
+            bola['x'], bola['y'] = LARGURA//2, ALTURA//2
+            bola['vel'] = bola['vel_base']
+            for i, pos in enumerate(POSICOES_INICIAIS):
+                jogadores[i] = pos.copy()
+            item['ativo'] = True
+            return  # Sai da função após reset
 
     #placar e Reset de Gol
     marcou = False
